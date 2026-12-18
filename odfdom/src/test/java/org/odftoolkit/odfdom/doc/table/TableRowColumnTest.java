@@ -215,7 +215,11 @@ public class TableRowColumnTest {
           ele = ele.getParentNode();
           if (ele instanceof TableTableRowElement) {
             OdfTableRow row = OdfTableRow.getInstance((TableTableRowElement) ele);
-            Assert.assertTrue(row == cell.getTableRow());
+            Assert.assertEquals("OdfTableRow{maRowElement.name=table-row," +
+              " mnRepeatedIndex=0," +
+              " mRowsRepeatedNumber=1," +
+              " mDocument.mediaType=application/vnd.oasis.opendocument.text}", row.toString());
+            Assert.assertSame(row, cell.getTableRow());
           }
         }
       }
@@ -230,7 +234,7 @@ public class TableRowColumnTest {
             OdfTable pTable = document.getTableList(true).get(0);
             pTable.removeRowsByIndex(2, 1);
         } catch (Throwable t) {
-            Assert.fail("No problem should occure during deletion of Row");
+            Assert.fail("No problem should occur during deletion of Row");
         }
     }
 

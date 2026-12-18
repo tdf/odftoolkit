@@ -65,7 +65,7 @@ public class OdfTableRow {
   int mnRepeatedIndex;
   int mRowsRepeatedNumber = -1;
   private static final String DEFAULT_HEIGHT = "0.30in";
-  private OdfDocument mDocument;
+  private final OdfDocument mDocument;
 
   /**
    * Construct the <code>OdfTableRow</code> feature.
@@ -906,5 +906,15 @@ public class OdfTableRow {
       }
       i += cell.getColumnSpannedNumber();
     }
+  }
+
+  @Override
+  public String toString() {
+    return "OdfTableRow{" +
+      "maRowElement.name=" + maRowElement.getLocalName() +
+      ", mnRepeatedIndex=" + mnRepeatedIndex +
+      ", mRowsRepeatedNumber=" + mRowsRepeatedNumber +
+      ", mDocument.mediaType=" + mDocument.getMediaTypeString() +
+      '}';
   }
 }
