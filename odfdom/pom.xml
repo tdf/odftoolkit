@@ -105,6 +105,11 @@
                     <excludes>
                         <exclude>${project.basedir}/target/odf/generation/**/*.java</exclude>
                     </excludes>
+                    <!-- No annotation processors are used. Disabling the processing is needed by IntelliJ IDEA:
+                         its build otherwise searches for processors on the module path and fails for this
+                         module with "Modules jdk.xml.dom and xercesImpl export package org.w3c.dom.html to
+                         module ...", as the automatic module xercesImpl contains the package org.w3c.dom.html. -->
+                    <proc>none</proc>
                 </configuration>
             </plugin>
             <plugin>

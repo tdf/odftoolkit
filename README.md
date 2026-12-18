@@ -45,6 +45,20 @@ build system. To build ODF Toolkit, use the following command in this directory:
 
     mvn clean install
 
+### Running ODFDOM tests in IntelliJ IDEA
+
+ODFDOM is a Java module, but its tests have to run on the class path: on the module path the
+automatic module `xercesImpl` and the JDK module `jdk.xml.dom` both provide the package
+`org.w3c.dom.html`, so the JVM fails to start with
+"Modules jdk.xml.dom and xercesImpl export package org.w3c.dom.html to module ...".
+Maven does this already (`useModulePath` is `false` for Surefire and Failsafe), but IntelliJ IDEA
+does not take that setting over. Set it once in the JUnit template, so every new test run uses it:
+
+*Run* > *Edit Configurations...* > *Edit configuration templates...* > *JUnit* > *Modify options* >
+*Do not use --module-path option*
+
+Test run configurations created before have to be changed the same way, or deleted.
+
 ## Recent Releases
 
 1. We have a *release 0.13.0* using >=JDK 11 for ODF 1.2-
