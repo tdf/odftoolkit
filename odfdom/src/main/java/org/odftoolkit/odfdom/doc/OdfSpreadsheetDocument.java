@@ -26,6 +26,8 @@ package org.odftoolkit.odfdom.doc;
 import java.io.File;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Optional;
+
 import org.odftoolkit.odfdom.doc.table.OdfTable;
 import org.odftoolkit.odfdom.dom.element.office.OfficeSpreadsheetElement;
 import org.odftoolkit.odfdom.pkg.MediaType;
@@ -38,6 +40,18 @@ public class OdfSpreadsheetDocument extends OdfDocument {
   private static final String EMPTY_SPREADSHEET_DOCUMENT_PATH = "/OdfSpreadsheetDocument.ods";
   static final Resource EMPTY_SPREADSHEET_DOCUMENT_RESOURCE =
       new Resource(EMPTY_SPREADSHEET_DOCUMENT_PATH);
+
+  /**
+   * Adds a default-sized table with the given name to the document.
+   * @param tableName name of the table
+   * @return this
+   * @throws IllegalArgumentException if the given table name does exist already.
+   * @see OdfTable#newTable(OdfDocument)
+   */
+  public OdfSpreadsheetDocument addTable(String tableName) {
+    OdfTable.newTable(this).setTableName(tableName);
+    return this;
+  }
 
   /** This enum contains all possible media types of OdfSpreadsheetDocument documents. */
   public enum OdfMediaType implements MediaType {

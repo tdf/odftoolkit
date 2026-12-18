@@ -19,6 +19,7 @@
 package org.odftoolkit.odfdom.doc.table;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.junit.Assert;
@@ -249,6 +250,30 @@ public class TableRowColumnTest {
     table3.removeRowsByIndex(0, 1);
     // toString() must not throw, as debuggers and loggers call it on removed rows, too
     Assert.assertEquals("OdfTableRow{removed, repeatedIndex=0}", row.toString());
+  }
+
+  @Test(expected = IllegalArgumentException.class)
+  public void testAddingMultipleTableNamesWithTheSameName() throws Exception {
+   OdfSpreadsheetDocument.newSpreadsheetDocument().addTable("My Table").addTable("My Table");
+  }
+
+  @Test
+  public void testAddingMultipleTableNamesUponDocumentCreation() throws Exception {
+    try(OdfSpreadsheetDocument document = OdfSpreadsheetDocument.newSpreadsheetDocument().addTable("My First Table").addTable("My Second Table")) {
+      final List<OdfTable> spreadsheetTables = document.getSpreadsheetTables();
+      Assert.assertEquals(3, spreadsheetTables.size());
+      Assert.assertEquals("Sheet1", spreadsheetTables.get(0).getTableName());
+      Assert.assertEquals("My First Table", spreadsheetTables.get(1).getTableName());
+      Assert.assertEquals("My Second Table", spreadsheetTables.get(2).getTableName());
+    };
+  }
+
+  @Test
+  public void testAddingTableWithRowValues() throws Exception {
+    try(OdfSpreadsheetDocument document = OdfSpreadsheetDocument.newSpreadsheetDocument().addTable("TableWithMyRow")) {
+      Assert.assertNotNull(document.getTableByName("TableWithMyRow"));
+    };
+    //.addRow("Value 1", "47.11", "2026-12-24");
   }
 
     @Test
