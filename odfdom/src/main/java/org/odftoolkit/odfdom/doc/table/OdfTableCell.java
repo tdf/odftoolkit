@@ -133,7 +133,7 @@ public class OdfTableCell {
    * <p>
    * The {@code Calendar} instance will be created with the system default time zone.
    *
-   * @param time the {@code LocalTime} to be converted; if {@code null}, the method returns {@code null}.
+   * @param duration the {@code LocalTime} to be converted; if {@code null}, the method returns {@code null}.
    * @return a {@code Calendar} object representing the given time on UTC time zone at epoch,
    *         or {@code null} if the input {@code time} is {@code null}.
    */
@@ -2071,5 +2071,13 @@ public class OdfTableCell {
       return null;
     }
     return null;
+  }
+
+  @Override
+  public String toString() {
+    return "OdfTableCell{" +
+      ", mCellElement=" + mCellElement +
+      ", mDocument.mediaType=" + (mDocument == null ? mDocument : mDocument.getMediaTypeString()) +
+      '}';
   }
 }

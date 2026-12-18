@@ -26,7 +26,9 @@ package org.odftoolkit.odfdom.doc;
 import java.io.File;
 import java.io.InputStream;
 import java.util.List;
+
 import org.odftoolkit.odfdom.doc.table.OdfTable;
+import org.odftoolkit.odfdom.doc.table.OdfTableRow;
 import org.odftoolkit.odfdom.dom.element.office.OfficeSpreadsheetElement;
 import org.odftoolkit.odfdom.pkg.MediaType;
 import org.odftoolkit.odfdom.pkg.OdfPackage;
@@ -39,7 +41,48 @@ public class OdfSpreadsheetDocument extends OdfDocument {
   static final Resource EMPTY_SPREADSHEET_DOCUMENT_RESOURCE =
       new Resource(EMPTY_SPREADSHEET_DOCUMENT_PATH);
 
-  /** This enum contains all possible media types of OdfSpreadsheetDocument documents. */
+  /**
+   * Adds a default-sized table with the given name to the document.
+   * @param tableName name of the table.
+   * @return this
+   * @throws IllegalArgumentException if the given table name does exist already.
+   * @see OdfTable#newTable(OdfDocument)
+   */
+  public OdfSpreadsheetDocument addTable(String tableName) {
+    OdfTable.newTable(this).setTableName(tableName);
+    return this;
+  }
+
+  /**
+   * Adds a table with the given name and a row with the given values to the document.
+   * @param tableName name of the table.
+   * @param rowValues elements of the row. If {@code null} is given no row is added.
+   * If {@code null} is part of the given rowValues it is treated as an empty cell.
+   * @throws IllegalArgumentException if the given table name does exist already.
+   * @return this
+   */
+  public OdfSpreadsheetDocument addTableWithRow(String tableName, String... rowValues) {
+    if (rowValues == null) {
+      return addTable(tableName);
+    }
+
+    int columnCount = Math.max(1, rowValues.length);
+    final OdfTable table = OdfTable.newTable(this, 1, columnCount);
+    table.setTableName(tableName);
+    OdfTableRow row = table.getRowByIndex(0);
+
+    for (int i = 0; i < rowValues.length; i++) {
+      String value = rowValues[i];
+      if (value == null) {
+        value = "";
+      }
+      row.getCellByIndex(i).setStringValue(value);
+    }
+
+    return this;
+  }
+
+    /** This enum contains all possible media types of OdfSpreadsheetDocument documents. */
   public enum OdfMediaType implements MediaType {
     SPREADSHEET(OdfDocument.OdfMediaType.SPREADSHEET),
     SPREADSHEET_TEMPLATE(OdfDocument.OdfMediaType.SPREADSHEET_TEMPLATE);

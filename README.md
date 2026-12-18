@@ -63,7 +63,7 @@ Test run configurations created before still use the module path: delete them, o
 ## Recent Releases
 
 1. We have a *release 0.13.0* using >=JDK 11 for ODF 1.2-
-   Mainly maintenance updating the dependenciy versions<br/>
+   Mainly maintenance updating the dependency versions<br/>
     **RELEASE (0.13.0)**:
     * [ODFDOM](https://repo1.maven.org/maven2/org/odftoolkit/odfdom-java/0.13.0/)
     * [ODF Validator](https://repo1.maven.org/maven2/org/odftoolkit/odfvalidator/0.13.0/)

@@ -251,6 +251,47 @@ public class TableRowColumnTest {
     Assert.assertEquals("OdfTableRow{removed, repeatedIndex=0}", row.toString());
   }
 
+  @Test(expected = IllegalArgumentException.class)
+  public void testAddingMultipleTableNamesWithTheSameName() throws Exception {
+   OdfSpreadsheetDocument.newSpreadsheetDocument().addTable("My Table").addTable("My Table");
+  }
+
+  @Test
+  public void testAddingMultipleTableNamesUponDocumentCreation() throws Exception {
+    try(OdfSpreadsheetDocument document = OdfSpreadsheetDocument.newSpreadsheetDocument().addTable("My First Table").addTable("My Second Table")) {
+      final List<OdfTable> spreadsheetTables = document.getSpreadsheetTables();
+      Assert.assertEquals(3, spreadsheetTables.size());
+      Assert.assertEquals("Sheet1", spreadsheetTables.get(0).getTableName());
+      Assert.assertEquals("My First Table", spreadsheetTables.get(1).getTableName());
+      Assert.assertEquals("My Second Table", spreadsheetTables.get(2).getTableName());
+    };
+  }
+
+  @Test
+  public void testAddingTableWithNullRowValues() throws Exception {
+    try(OdfSpreadsheetDocument document = OdfSpreadsheetDocument.newSpreadsheetDocument().addTableWithRow("TableWithMyRowAndNoAdditionalRow", (String[]) null)) {
+      final OdfTable table = document.getTableByName("TableWithMyRowAndNoAdditionalRow");
+      Assert.assertNotNull(table);
+      Assert.assertEquals(2, table.getRowCount()); // default values for new tables
+    };
+  }
+
+  @Test
+  public void testAddingTableWithRowValues() throws Exception {
+    try(OdfSpreadsheetDocument document = OdfSpreadsheetDocument.newSpreadsheetDocument().addTableWithRow("TableWithMyRow", "Value 1", null, "47.11", "2026-12-24")) {
+      final OdfTable table = document.getTableByName("TableWithMyRow");
+      Assert.assertNotNull(table);
+      Assert.assertEquals(1, table.getRowCount());
+      OdfTableRow row = table.getRowList().get(0);
+
+      Assert.assertEquals("Value 1", row.getCellByIndex(0).getStringValue());
+      // null is transformed into an empty string
+      Assert.assertEquals("", row.getCellByIndex(1).getStringValue());
+      Assert.assertEquals("47.11", row.getCellByIndex(2).getStringValue());
+      Assert.assertEquals("2026-12-24", row.getCellByIndex(3).getStringValue());
+    };
+  }
+
     @Test
     public void testRowDeletionText() {
         try {
