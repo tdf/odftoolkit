@@ -908,13 +908,28 @@ public class OdfTableRow {
     }
   }
 
+  /**
+   * Return a short description of this row for debugging, without serializing its XML.
+   *
+   * <p>The number of repeated rows is read from the <code>table:number-rows-repeated</code>
+   * attribute, as the cached value might not have been initialized yet.
+   *
+   * @return a short description of this row, never <code>null</code>; a row that has been removed
+   *     from its table is marked as removed
+   */
   @Override
   public String toString() {
-    return "OdfTableRow{" +
-      "maRowElement.name=" + maRowElement.getLocalName() +
-      ", mnRepeatedIndex=" + mnRepeatedIndex +
-      ", mRowsRepeatedNumber=" + mRowsRepeatedNumber +
-      ", mDocument.mediaType=" + mDocument.getMediaTypeString() +
-      '}';
+    if (maRowElement == null) {
+      // the row has been removed from its table, see OdfTable.updateRowRepository()
+      return "OdfTableRow{removed, repeatedIndex=" + mnRepeatedIndex + "}";
+    }
+    Integer rowsRepeated = maRowElement.getTableNumberRowsRepeatedAttribute();
+    return "OdfTableRow{repeatedIndex="
+        + mnRepeatedIndex
+        + ", rowsRepeated="
+        + (rowsRepeated == null ? 1 : rowsRepeated)
+        + ", mediaType="
+        + mDocument.getMediaTypeString()
+        + '}';
   }
 }

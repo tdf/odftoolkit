@@ -215,15 +215,40 @@ public class TableRowColumnTest {
           ele = ele.getParentNode();
           if (ele instanceof TableTableRowElement) {
             OdfTableRow row = OdfTableRow.getInstance((TableTableRowElement) ele);
-            Assert.assertEquals("OdfTableRow{maRowElement.name=table-row," +
-              " mnRepeatedIndex=0," +
-              " mRowsRepeatedNumber=1," +
-              " mDocument.mediaType=application/vnd.oasis.opendocument.text}", row.toString());
             Assert.assertSame(row, cell.getTableRow());
           }
         }
       }
     }
+  }
+
+  @Test
+  public void testToString() {
+    OdfTableRow row = odtdoc.getTableByName("Table3").getRowByIndex(1);
+    Assert.assertEquals(
+        "OdfTableRow{repeatedIndex=0, rowsRepeated=1,"
+            + " mediaType=application/vnd.oasis.opendocument.text}",
+        row.toString());
+  }
+
+  @Test
+  public void testToStringOfRepeatedRow() {
+    // the 7th row element of Sheet1 has table:number-rows-repeated="2", so it represents the table
+    // rows 6 and 7
+    OdfTableRow row = odsdoc.getTableByName("Sheet1").getRowByIndex(7);
+    Assert.assertEquals(
+        "OdfTableRow{repeatedIndex=1, rowsRepeated=2,"
+            + " mediaType=application/vnd.oasis.opendocument.spreadsheet}",
+        row.toString());
+  }
+
+  @Test
+  public void testToStringOfRemovedRow() {
+    OdfTable table3 = odtdoc.getTableByName("Table3");
+    OdfTableRow row = table3.getRowByIndex(0);
+    table3.removeRowsByIndex(0, 1);
+    // toString() must not throw, as debuggers and loggers call it on removed rows, too
+    Assert.assertEquals("OdfTableRow{removed, repeatedIndex=0}", row.toString());
   }
 
     @Test
