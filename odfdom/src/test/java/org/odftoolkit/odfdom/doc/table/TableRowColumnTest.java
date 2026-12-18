@@ -19,7 +19,6 @@
 package org.odftoolkit.odfdom.doc.table;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.junit.Assert;
@@ -269,11 +268,28 @@ public class TableRowColumnTest {
   }
 
   @Test
-  public void testAddingTableWithRowValues() throws Exception {
-    try(OdfSpreadsheetDocument document = OdfSpreadsheetDocument.newSpreadsheetDocument().addTable("TableWithMyRow")) {
-      Assert.assertNotNull(document.getTableByName("TableWithMyRow"));
+  public void testAddingTableWithNullRowValues() throws Exception {
+    try(OdfSpreadsheetDocument document = OdfSpreadsheetDocument.newSpreadsheetDocument().addTableWithRow("TableWithMyRowAndNoAdditionalRow", (String[]) null)) {
+      final OdfTable table = document.getTableByName("TableWithMyRowAndNoAdditionalRow");
+      Assert.assertNotNull(table);
+      Assert.assertEquals(2, table.getRowCount()); // default values for new tables
     };
-    //.addRow("Value 1", "47.11", "2026-12-24");
+  }
+
+  @Test
+  public void testAddingTableWithRowValues() throws Exception {
+    try(OdfSpreadsheetDocument document = OdfSpreadsheetDocument.newSpreadsheetDocument().addTableWithRow("TableWithMyRow", "Value 1", null, "47.11", "2026-12-24")) {
+      final OdfTable table = document.getTableByName("TableWithMyRow");
+      Assert.assertNotNull(table);
+      Assert.assertEquals(1, table.getRowCount());
+      OdfTableRow row = table.getRowList().get(0);
+
+      Assert.assertEquals("Value 1", row.getCellByIndex(0).getStringValue());
+      // null is transformed into an empty string
+      Assert.assertEquals("", row.getCellByIndex(1).getStringValue());
+      Assert.assertEquals("47.11", row.getCellByIndex(2).getStringValue());
+      Assert.assertEquals("2026-12-24", row.getCellByIndex(3).getStringValue());
+    };
   }
 
     @Test

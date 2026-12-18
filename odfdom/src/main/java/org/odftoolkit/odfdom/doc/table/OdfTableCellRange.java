@@ -71,7 +71,7 @@ public class OdfTableCellRange {
     }
 
     // the first cell is the covered cell, then the cell range should be enlarged
-    // so that it can contains the complete cell
+    // so that it can contain the complete cell
     // get the cell cover info
     mnStartColumn = startColumn;
     mnStartRow = startRow;
