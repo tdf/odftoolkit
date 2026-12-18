@@ -567,7 +567,7 @@ public class OdfTable {
    * Construct the <code>OdfTable</code> feature. The default column count is 5. The default row
    * count is 2.
    *
-   * <p>The table will be inserted at the end of the given document. An unique table name will be
+   * <p>The table will be inserted at the end of the given document. A unique table name will be
    * given, you may set a custom table name using the <code>setTableName</code> method.
    *
    * <p>If the document is a text document, cell borders will be created by default.
@@ -611,7 +611,7 @@ public class OdfTable {
   /**
    * Construct the <code>OdfTable</code> feature with a specified row number and column number.
    *
-   * <p>The table will be inserted at the end of the document. An unique table name will be given,
+   * <p>The table will be inserted at the end of the document. A unique table name will be given,
    * you may set a custom table name using the <code>setTableName</code> method.
    *
    * <p>If the document is a text document, cell borders will be created by default.
@@ -638,7 +638,7 @@ public class OdfTable {
   /**
    * Construct the <code>OdfTable</code> feature with a specified row number and column number.
    *
-   * <p>The table will be inserted at the end of the document. An unique table name will be given,
+   * <p>The table will be inserted at the end of the document. A unique table name will be given,
    * you may set a custom table name using the <code>setTableName</code> method.
    *
    * <p>If the document is a text document, cell borders will be created by default.
@@ -662,7 +662,7 @@ public class OdfTable {
    * Construct the <code>OdfTable</code> feature with a specified row number, column number, header
    * row number, header column number.
    *
-   * <p>An unique table name will be given, you may set a custom table name using the <code>
+   * <p>A unique table name will be given, you may set a custom table name using the <code>
    * setTableName</code> method.
    *
    * <p>If the document is a text document, cell borders will be created by default.
@@ -698,7 +698,7 @@ public class OdfTable {
    * Construct the OdfTable feature with a specified 2 dimension array as the data of this table.
    * The value type of each cell is float.
    *
-   * <p>The table will be inserted at the end of the document. An unique table name will be given,
+   * <p>The table will be inserted at the end of the document. A unique table name will be given,
    * you may set a custom table name using the <code>setTableName</code> method.
    *
    * <p>If the document is a text document, cell borders will be created by default.
@@ -727,7 +727,7 @@ public class OdfTable {
    * Construct the OdfTable feature with a specified 2 dimension array as the data of this table.
    * The value type of each cell is float.
    *
-   * <p>The table will be inserted at the end of the document. An unique table name will be given,
+   * <p>The table will be inserted at the end of the document. A unique table name will be given,
    * you may set a custom table name using the <code>setTableName</code> method.
    *
    * <p>If the document is a text document, cell borders will be created by default.
@@ -806,7 +806,7 @@ public class OdfTable {
    * Construct the OdfTable feature with a specified 2 dimension array as the data of this table.
    * The value type of each cell is float.
    *
-   * <p>The table will be inserted at the end of the document. An unique table name will be given,
+   * <p>The table will be inserted at the end of the document. A unique table name will be given,
    * you may set a custom table name using the <code>setTableName</code> method.
    *
    * <p>If the document is a text document, cell borders will be created by default.
@@ -832,7 +832,7 @@ public class OdfTable {
    * Construct the OdfTable feature with a specified 2 dimension array as the data of this table.
    * The value type of each cell is string.
    *
-   * <p>The table will be inserted at the end of the document. An unique table name will be given,
+   * <p>The table will be inserted at the end of the document. A unique table name will be given,
    * you may set a custom table name using the <code>setTableName</code> method.
    *
    * <p>If the document is a text document, cell borders will be created by default.
@@ -914,7 +914,7 @@ public class OdfTable {
    * Construct the OdfTable feature with a specified 2 dimension array as the data of this table.
    * The value type of each cell is string.
    *
-   * <p>The table will be inserted at the end of the document. An unique table name will be given,
+   * <p>The table will be inserted at the end of the document. A unique table name will be given,
    * you may set a custom table name using the <code>setTableName</code> method.
    *
    * <p>If the document is a text document, cell borders will be created by default.

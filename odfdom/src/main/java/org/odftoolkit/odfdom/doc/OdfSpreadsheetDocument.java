@@ -61,7 +61,7 @@ public class OdfSpreadsheetDocument extends OdfDocument {
 
     /**
      * @param mediaType string defining an ODF document
-     * @return the according OdfMediatype encapuslating the given string and the suffix
+     * @return the according OdfMediatype encapsulating the given string and the suffix
      */
     public static OdfDocument.OdfMediaType getOdfMediaType(String mediaType) {
       return OdfDocument.OdfMediaType.getOdfMediaType(mediaType);
@@ -113,7 +113,7 @@ public class OdfSpreadsheetDocument extends OdfDocument {
    * other createInternalDocument methods. An advantage of caching is that there are no problems
    * overwriting an input file.
    *
-   * <p>If the resource stream is not a ODF spreadsheet document, ClassCastException might be
+   * <p>If the resource stream is not an ODF spreadsheet document, ClassCastException might be
    * thrown.
    *
    * @param inputStream - the InputStream of the ODF spreadsheet document.
@@ -130,7 +130,7 @@ public class OdfSpreadsheetDocument extends OdfDocument {
    * <p>OdfSpreadsheetDocument relies on the file being available for read access over the whole
    * lifecycle of OdfSpreadsheetDocument.
    *
-   * <p>If the resource stream is not a ODF spreadsheet document, ClassCastException might be
+   * <p>If the resource stream is not an ODF spreadsheet document, ClassCastException might be
    * thrown.
    *
    * @param documentPath - the path from where the document can be loaded
@@ -148,7 +148,7 @@ public class OdfSpreadsheetDocument extends OdfDocument {
    * <p>OdfSpreadsheetDocument relies on the file being available for read access over the whole
    * lifecycle of OdfSpreadsheetDocument.
    *
-   * <p>If the resource stream is not a ODF spreadsheet document, ClassCastException might be
+   * <p>If the resource stream is not an ODF spreadsheet document, ClassCastException might be
    * thrown.
    *
    * @param file - a file representing the ODF spreadsheet document.
