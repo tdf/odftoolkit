@@ -635,6 +635,8 @@
                             <excludes>
                                 <!-- for all projects -->
                                 <exclude>.vscode/**/*</exclude>
+                                <!-- IntelliJ IDEA run configuration templates, rewritten by the IDE without comments -->
+                                <exclude>.run/**/*</exclude>
                                 <exclude>.github/**/*</exclude>
                                 <exclude>.editorconfig</exclude>
                                 <exclude>.gitignore</exclude>
