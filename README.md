@@ -50,14 +50,15 @@ build system. To build ODF Toolkit, use the following command in this directory:
 ODFDOM is a Java module, but its tests have to run on the class path: on the module path the
 automatic module `xercesImpl` and the JDK module `jdk.xml.dom` both provide the package
 `org.w3c.dom.html`, so the JVM fails to start with
-"Modules jdk.xml.dom and xercesImpl export package org.w3c.dom.html to module ...".
+"Modules jdk.xml.dom and xercesImpl export package org.w3c.dom.html to module ...",
+and IntelliJ IDEA reports "Test framework quit unexpectedly".
 Maven does this already (`useModulePath` is `false` for Surefire and Failsafe), but IntelliJ IDEA
-does not take that setting over. Set it once in the JUnit template, so every new test run uses it:
+does not take that setting over. Therefore the repository contains the JUnit template
+`.run/Template JUnit.run.xml` with the option *Do not use --module-path option*, which IntelliJ IDEA
+loads with the project, so every new JUnit run uses the class path.
 
-*Run* > *Edit Configurations...* > *Edit configuration templates...* > *JUnit* > *Modify options* >
-*Do not use --module-path option*
-
-Test run configurations created before have to be changed the same way, or deleted.
+Test run configurations created before still use the module path: delete them, or set
+*Modify options* > *Do not use --module-path option* in each of them.
 
 ## Recent Releases
 
