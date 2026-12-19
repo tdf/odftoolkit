@@ -1350,4 +1350,18 @@ public class TableTest {
       Assert.fail(e.getMessage());
     }
   }
+
+  @Test
+  public void testGetCellByPositionDoesNotCopyStyleToSingleNewRowOrColumn() throws Exception {
+    OdfSpreadsheetDocument doc = OdfSpreadsheetDocument.newSpreadsheetDocument();
+    OdfTable table = doc.getSpreadsheetTables().get(0);
+    table.getCellByPosition(0, 0).getOdfElement().setStyleName("ce1");
+
+    // table grows by exactly one row and one column
+    OdfTableCell cellInNewRow = table.getCellByPosition(0, 1);
+    OdfTableCell cellInNewColumn = table.getCellByPosition(1, 0);
+
+    Assert.assertEquals("", cellInNewRow.getOdfElement().getStyleName());
+    Assert.assertEquals("", cellInNewColumn.getOdfElement().getStyleName());
+  }
 }

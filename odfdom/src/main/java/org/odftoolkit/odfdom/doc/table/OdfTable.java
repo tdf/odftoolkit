@@ -1079,11 +1079,10 @@ public class OdfTable {
     }
     OdfTableRow firstRow = appendRow();
     resultList.add(firstRow);
-    if (rowCount == 1) {
-      return resultList;
+    if (rowCount > 1) {
+      List<OdfTableRow> list = insertRowsBefore((getRowCount() - 1), (rowCount - 1));
+      resultList.addAll(list);
     }
-    List<OdfTableRow> list = insertRowsBefore((getRowCount() - 1), (rowCount - 1));
-    resultList.addAll(list);
     if (isCleanStyle) {
       // clean style name
       for (OdfTableRow row : resultList) {
@@ -1186,11 +1185,10 @@ public class OdfTable {
     }
     OdfTableColumn firstClm = appendColumn();
     resultList.add(firstClm);
-    if (columnCount == 1) {
-      return resultList;
+    if (columnCount > 1) {
+      List<OdfTableColumn> list = insertColumnsBefore((getColumnCount() - 1), (columnCount - 1));
+      resultList.addAll(list);
     }
-    List<OdfTableColumn> list = insertColumnsBefore((getColumnCount() - 1), (columnCount - 1));
-    resultList.addAll(list);
     // clean style name
     if (isCleanStyle) {
       for (OdfTableColumn column : resultList) {
