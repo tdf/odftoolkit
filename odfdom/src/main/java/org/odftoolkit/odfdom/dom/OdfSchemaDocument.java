@@ -33,6 +33,7 @@ import static org.odftoolkit.odfdom.changes.PageArea.HEADER_FIRST;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -351,8 +352,7 @@ public abstract class OdfSchemaDocument extends OdfPackageDocument {
    * @throws java.lang.Exception - if the stream can not be extracted
    */
   public InputStream getContentStream() throws Exception {
-    String path = getXMLFilePath(OdfXMLFile.CONTENT);
-    return mPackage.getInputStream(path);
+    return getXMLFileStream(OdfXMLFile.CONTENT);
   }
 
   /**
@@ -361,8 +361,17 @@ public abstract class OdfSchemaDocument extends OdfPackageDocument {
    * @return - a stream of the ODF style 'styles.xml' file
    * @throws java.lang.Exception - if the stream can not be extracted
    */
+  /** Opens one of the document's XML files, reporting a refused entry as an IOException. */
+  private InputStream getXMLFileStream(OdfXMLFile file) throws IOException {
+    try {
+      return mPackage.getInputStream(getXMLFilePath(file));
+    } catch (UncheckedIOException e) {
+      throw e.getCause();
+    }
+  }
+
   public InputStream getStylesStream() throws Exception {
-    return mPackage.getInputStream(getXMLFilePath(OdfXMLFile.STYLES));
+    return getXMLFileStream(OdfXMLFile.STYLES);
   }
 
   /**
@@ -372,7 +381,7 @@ public abstract class OdfSchemaDocument extends OdfPackageDocument {
    * @throws java.lang.Exception - if the stream can not be extracted
    */
   public InputStream getSettingsStream() throws Exception {
-    return mPackage.getInputStream(getXMLFilePath(OdfXMLFile.SETTINGS));
+    return getXMLFileStream(OdfXMLFile.SETTINGS);
   }
 
   /**
@@ -382,7 +391,7 @@ public abstract class OdfSchemaDocument extends OdfPackageDocument {
    * @throws java.lang.Exception - if the stream can not be extracted
    */
   public InputStream getMetaStream() throws Exception {
-    return mPackage.getInputStream(getXMLFilePath(OdfXMLFile.META));
+    return getXMLFileStream(OdfXMLFile.META);
   }
 
   /**
@@ -411,15 +420,19 @@ public abstract class OdfSchemaDocument extends OdfPackageDocument {
    * @throws Exception if content DOM could not be initialized
    */
   public OdfContentDom getContentDom() throws SAXException, IOException {
-    if (mContentDom == null) {
-      mContentDom =
-          (OdfContentDom) getCachedDom(getAbsoluteFilePath(OdfXMLFile.CONTENT.getFileName()));
+    try {
       if (mContentDom == null) {
         mContentDom =
-            new OdfContentDom(this, getAbsoluteFilePath(OdfXMLFile.CONTENT.getFileName()));
+            (OdfContentDom) getCachedDom(getAbsoluteFilePath(OdfXMLFile.CONTENT.getFileName()));
+        if (mContentDom == null) {
+          mContentDom =
+              new OdfContentDom(this, getAbsoluteFilePath(OdfXMLFile.CONTENT.getFileName()));
+        }
       }
+      return mContentDom;
+    } catch (UncheckedIOException e) {
+      throw e.getCause();
     }
-    return mContentDom;
   }
 
   /**
@@ -429,15 +442,19 @@ public abstract class OdfSchemaDocument extends OdfPackageDocument {
    * @throws Exception if styles DOM could not be initialized
    */
   public OdfStylesDom getStylesDom() throws SAXException, IOException {
-    if (mStylesDom == null) {
-      mStylesDom =
-          (OdfStylesDom) getCachedDom(getAbsoluteFilePath(OdfXMLFile.STYLES.getFileName()));
-      ;
+    try {
       if (mStylesDom == null) {
-        mStylesDom = new OdfStylesDom(this, getAbsoluteFilePath(OdfXMLFile.STYLES.getFileName()));
+        mStylesDom =
+            (OdfStylesDom) getCachedDom(getAbsoluteFilePath(OdfXMLFile.STYLES.getFileName()));
+        ;
+        if (mStylesDom == null) {
+          mStylesDom = new OdfStylesDom(this, getAbsoluteFilePath(OdfXMLFile.STYLES.getFileName()));
+        }
       }
+      return mStylesDom;
+    } catch (UncheckedIOException e) {
+      throw e.getCause();
     }
-    return mStylesDom;
   }
 
   /**
@@ -447,14 +464,18 @@ public abstract class OdfSchemaDocument extends OdfPackageDocument {
    * @throws Exception if meta DOM could not be initialized
    */
   public OdfMetaDom getMetaDom() throws SAXException, IOException {
-    if (mMetaDom == null) {
-      mMetaDom = (OdfMetaDom) getCachedDom(getAbsoluteFilePath(OdfXMLFile.META.getFileName()));
-      ;
+    try {
       if (mMetaDom == null) {
-        mMetaDom = new OdfMetaDom(this, getAbsoluteFilePath(OdfXMLFile.META.getFileName()));
+        mMetaDom = (OdfMetaDom) getCachedDom(getAbsoluteFilePath(OdfXMLFile.META.getFileName()));
+        ;
+        if (mMetaDom == null) {
+          mMetaDom = new OdfMetaDom(this, getAbsoluteFilePath(OdfXMLFile.META.getFileName()));
+        }
       }
+      return mMetaDom;
+    } catch (UncheckedIOException e) {
+      throw e.getCause();
     }
-    return mMetaDom;
   }
 
   /**
@@ -464,16 +485,20 @@ public abstract class OdfSchemaDocument extends OdfPackageDocument {
    * @throws Exception if settings DOM could not be initialized
    */
   public OdfSettingsDom getSettingsDom() throws SAXException, IOException {
-    if (mSettingsDom == null) {
-      mSettingsDom =
-          (OdfSettingsDom) getCachedDom(getAbsoluteFilePath(OdfXMLFile.SETTINGS.getFileName()));
-      ;
+    try {
       if (mSettingsDom == null) {
         mSettingsDom =
-            new OdfSettingsDom(this, getAbsoluteFilePath(OdfXMLFile.SETTINGS.getFileName()));
+            (OdfSettingsDom) getCachedDom(getAbsoluteFilePath(OdfXMLFile.SETTINGS.getFileName()));
+        ;
+        if (mSettingsDom == null) {
+          mSettingsDom =
+              new OdfSettingsDom(this, getAbsoluteFilePath(OdfXMLFile.SETTINGS.getFileName()));
+        }
       }
+      return mSettingsDom;
+    } catch (UncheckedIOException e) {
+      throw e.getCause();
     }
-    return mSettingsDom;
   }
 
   /**
@@ -761,7 +786,11 @@ public abstract class OdfSchemaDocument extends OdfPackageDocument {
   }
 
   public OdfFileDom getFileDom(OdfXMLFile file) throws SAXException, IOException {
-    return getFileDom(getXMLFilePath(file));
+    try {
+      return getFileDom(getXMLFilePath(file));
+    } catch (UncheckedIOException e) {
+      throw e.getCause();
+    }
   }
 
   /**
@@ -827,9 +856,13 @@ public abstract class OdfSchemaDocument extends OdfPackageDocument {
           && this.getPackage().getMediaTypeString(internalPath).endsWith("application/rdf+xml")) {
         Model m1 = ModelFactory.createDefaultModel();
         String RDFBaseUri = Util.getRDFBaseUri(this.getPackage().getBaseURI(), internalPath);
-        m1.read(
-            new InputStreamReader(this.getPackage().getInputStream(internalPath), "utf-8"),
-            RDFBaseUri);
+        InputStream in;
+        try {
+          in = this.getPackage().getInputStream(internalPath);
+        } catch (UncheckedIOException e) {
+          throw e.getCause();
+        }
+        m1.read(new InputStreamReader(in, "utf-8"), RDFBaseUri);
         // remove the last SLASH at the end of the RDFBaseUri:
         // test_rdfmeta.odt/ --> test_rdfmeta.odt
         ResourceUtils.renameResource(

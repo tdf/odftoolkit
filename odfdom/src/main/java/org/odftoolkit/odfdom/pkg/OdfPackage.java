@@ -35,6 +35,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.io.UnsupportedEncodingException;
 import java.lang.reflect.Constructor;
 import java.net.URI;
@@ -615,7 +616,11 @@ public class OdfPackage implements Closeable {
       throw new IllegalArgumentException(ve);
     } else {
       // initialize the files of the package (fileEnties of Manifest)
-      parseManifest();
+      try {
+        parseManifest();
+      } catch (UncheckedIOException e) {
+        throw e.getCause();
+      }
 
       // initialize the package media type
       initializeMediaType(firstEntryName);
@@ -1204,7 +1209,7 @@ public class OdfPackage implements Closeable {
         if (!path.endsWith(SLASH)
           && !path.equals(OdfPackage.OdfFile.MANIFEST.getPath())
           && !path.equals(OdfPackage.OdfFile.MEDIA_TYPE.getPath())) {
-          data = getBytes(path);
+          data = getBytesForSave(path);
           createZipEntry(path, data, zos, modTime, crc);
         }
         data = null;
@@ -1213,7 +1218,7 @@ public class OdfPackage implements Closeable {
       createZipEntry("META-INF/", null, zos, modTime, crc);
       // Create "META-INF/manifest.xml" file after all entries with potential encryption have been
       // added
-      data = getBytes(OdfFile.MANIFEST.getPath());
+      data = getBytesForSave(OdfFile.MANIFEST.getPath());
       createZipEntry(OdfFile.MANIFEST.getPath(), data, zos, modTime, crc);
       zos.flush();
     }
@@ -1554,6 +1559,9 @@ public class OdfPackage implements Closeable {
                 packagePath,
                 entry.getMediaTypeString());
           }
+        } catch (UncheckedIOException ex) {
+          // an entry refused by the inflate limits: fail rather than copy the document without it
+          throw ex;
         } catch (Exception ex) {
           LOG.log(Level.SEVERE, null, ex);
         }
@@ -1722,7 +1730,12 @@ public class OdfPackage implements Closeable {
       return dom;
     }
 
-    InputStream is = getInputStream(internalPath);
+    InputStream is;
+    try {
+      is = getInputStream(internalPath);
+    } catch (UncheckedIOException e) {
+      throw e.getCause();
+    }
 
     // We depend on Xerces. So we just go ahead and create a Xerces DBF,
     // without
@@ -1848,12 +1861,22 @@ public class OdfPackage implements Closeable {
     return mManifestEntries;
   }
 
+  /** Like {@link #getBytes(String)}, but reports a refused entry as the IOException it is. */
+  private byte[] getBytesForSave(String internalPath) throws IOException {
+    try {
+      return getBytes(internalPath);
+    } catch (UncheckedIOException e) {
+      throw e.getCause();
+    }
+  }
+
   /**
    * Get package (sub-) content as byte array
    *
    * @param internalPath relative documentURL to the package content
    * @return the unzipped package content as byte array
-   * @throws java.lang.Exception
+   * @throws UncheckedIOException wrapping an {@link InflateLimitException} if the entry inflates
+   *     past the limits that guard against "zip bombs" (see {@link InflateLimitException})
    */
   public byte[] getBytes(String internalPath) {
     // if path is null or empty return null
@@ -1911,6 +1934,9 @@ public class OdfPackage implements Closeable {
             // that is handled exclusively
             mMemoryFileCache.put(internalPath, data);
           }
+        } catch (InflateLimitException ex) {
+          // refuse loudly: returning null here would let save() write the entry back empty
+          throw new UncheckedIOException(ex);
         } catch (IOException ex) {
           // Catching IOException here should be fine: in-memory operations only
           LOG.log(Level.SEVERE, null, ex);
@@ -2198,6 +2224,7 @@ public class OdfPackage implements Closeable {
    *
    * @param internalPath of the desired stream.
    * @return Inputstream of the ODF file within the package for the given path.
+   * @throws UncheckedIOException as {@link #getBytes(String)} does
    */
   public InputStream getInputStream(String internalPath) {
     internalPath = normalizeFilePath(internalPath);
