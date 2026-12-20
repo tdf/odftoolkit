@@ -1363,5 +1363,21 @@ public class TableTest {
 
     Assert.assertEquals("", cellInNewRow.getOdfElement().getStyleName());
     Assert.assertEquals("", cellInNewColumn.getOdfElement().getStyleName());
+    // the cell the new ones were copied from keeps its style
+    Assert.assertEquals("ce1", table.getCellByPosition(0, 0).getOdfElement().getStyleName());
+  }
+
+  @Test
+  public void testGetCellByPositionBelowHorizontallyMergedLastRow() throws Exception {
+    for (int newRows = 1; newRows <= 2; newRows++) {
+      OdfSpreadsheetDocument doc = OdfSpreadsheetDocument.newSpreadsheetDocument();
+      OdfTable table = doc.getSpreadsheetTables().get(0);
+      table.getCellByPosition(2, 1).setStringValue("c");
+      table.getCellRangeByPosition(0, 1, 1, 1).merge(); // A2:B2, in the last row
+
+      // the new row copies the merged cell and its covered cell
+      table.getCellByPosition(0, 1 + newRows).setStringValue("next");
+      Assert.assertEquals(2 + newRows, table.getRowCount());
+    }
   }
 }

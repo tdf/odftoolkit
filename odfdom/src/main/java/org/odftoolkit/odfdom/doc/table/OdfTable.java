@@ -1077,21 +1077,20 @@ public class OdfTable {
     if (rowCount <= 0) {
       return resultList;
     }
-    OdfTableRow firstRow = appendRow();
-    resultList.add(firstRow);
-    if (rowCount > 1) {
-      List<OdfTableRow> list = insertRowsBefore((getRowCount() - 1), (rowCount - 1));
-      resultList.addAll(list);
-    }
+    // cleanCell() drops table:style-name from every cloned cell while inheritance is off
+    boolean isInheritance = mIsCellStyleInheritance;
     if (isCleanStyle) {
-      // clean style name
-      for (OdfTableRow row : resultList) {
-        for (int i = 0; i < row.getCellCount(); i++) {
-          TableTableCellElement cellElement =
-              (TableTableCellElement) (row.getCellByIndex(i).mCellElement);
-          cellElement.removeAttributeNS(OdfDocumentNamespace.TABLE.getUri(), "style-name");
-        }
+      mIsCellStyleInheritance = false;
+    }
+    try {
+      OdfTableRow firstRow = appendRow();
+      resultList.add(firstRow);
+      if (rowCount > 1) {
+        List<OdfTableRow> list = insertRowsBefore((getRowCount() - 1), (rowCount - 1));
+        resultList.addAll(list);
       }
+    } finally {
+      mIsCellStyleInheritance = isInheritance;
     }
     return resultList;
   }
@@ -1183,21 +1182,20 @@ public class OdfTable {
     if (columnCount <= 0) {
       return resultList;
     }
-    OdfTableColumn firstClm = appendColumn();
-    resultList.add(firstClm);
-    if (columnCount > 1) {
-      List<OdfTableColumn> list = insertColumnsBefore((getColumnCount() - 1), (columnCount - 1));
-      resultList.addAll(list);
-    }
-    // clean style name
+    // cleanCell() drops table:style-name from every cloned cell while inheritance is off
+    boolean isInheritance = mIsCellStyleInheritance;
     if (isCleanStyle) {
-      for (OdfTableColumn column : resultList) {
-        for (int i = 0; i < column.getCellCount(); i++) {
-          TableTableCellElement cellElement =
-              (TableTableCellElement) (column.getCellByIndex(i).mCellElement);
-          cellElement.removeAttributeNS(OdfDocumentNamespace.TABLE.getUri(), "style-name");
-        }
+      mIsCellStyleInheritance = false;
+    }
+    try {
+      OdfTableColumn firstClm = appendColumn();
+      resultList.add(firstClm);
+      if (columnCount > 1) {
+        List<OdfTableColumn> list = insertColumnsBefore((getColumnCount() - 1), (columnCount - 1));
+        resultList.addAll(list);
       }
+    } finally {
+      mIsCellStyleInheritance = isInheritance;
     }
     return resultList;
   }
