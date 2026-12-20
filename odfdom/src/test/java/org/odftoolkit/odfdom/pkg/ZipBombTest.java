@@ -25,6 +25,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Random;
@@ -53,6 +54,43 @@ public class ZipBombTest {
 
   /** Writes a spreadsheet package whose content.xml holds the given body bytes. */
   private static byte[] createPackage(byte[] fill, int repeat) throws IOException {
+    return createPackage(fill, repeat, null, null, null, 0);
+  }
+
+  /**
+   * Writes a spreadsheet package whose content.xml holds the given body bytes, plus, if extraName
+   * is not null, an entry of that name and manifest media type holding extraFill repeated
+   * extraRepeat times.
+   */
+  private static byte[] createPackage(
+      byte[] fill,
+      int repeat,
+      String extraName,
+      String extraType,
+      byte[] extraFill,
+      int extraRepeat)
+      throws IOException {
+    String manifestEntries =
+        extraName == null
+            ? ""
+            : "<manifest:file-entry manifest:full-path=\""
+                + extraName
+                + "\" manifest:media-type=\""
+                + extraType
+                + "\"/>";
+    return createPackageWithManifestEntries(
+        fill, repeat, extraName, manifestEntries, extraFill, extraRepeat);
+  }
+
+  /** As above, but with the extra manifest file-entry elements given as they are. */
+  private static byte[] createPackageWithManifestEntries(
+      byte[] fill,
+      int repeat,
+      String extraName,
+      String manifestEntries,
+      byte[] extraFill,
+      int extraRepeat)
+      throws IOException {
     ByteArrayOutputStream baout = new ByteArrayOutputStream();
     try (ZipArchiveOutputStream zout = new ZipArchiveOutputStream(baout)) {
       ZipArchiveEntry mimetype = new ZipArchiveEntry("mimetype");
@@ -70,8 +108,18 @@ public class ZipBombTest {
       zout.closeArchiveEntry();
 
       zout.putArchiveEntry(new ZipArchiveEntry("META-INF/manifest.xml"));
-      zout.write(MANIFEST.getBytes(StandardCharsets.UTF_8));
+      String manifest =
+          MANIFEST.replace("</manifest:manifest>", manifestEntries + "</manifest:manifest>");
+      zout.write(manifest.getBytes(StandardCharsets.UTF_8));
       zout.closeArchiveEntry();
+
+      if (extraName != null) {
+        zout.putArchiveEntry(new ZipArchiveEntry(extraName));
+        for (int i = 0; i < extraRepeat; i++) {
+          zout.write(extraFill);
+        }
+        zout.closeArchiveEntry();
+      }
 
       zout.putArchiveEntry(new ZipArchiveEntry("content.xml"));
       zout.write(
@@ -106,10 +154,175 @@ public class ZipBombTest {
   public void testHighlyCompressedEntryIsRefused() throws Exception {
     OdfPackage pkg = OdfPackage.loadPackage(new ByteArrayInputStream(createBomb()));
     try {
-      Assert.assertNull(
-          "content.xml inflates past the ratio limit and must not be returned",
-          pkg.getBytes("content.xml"));
+      try {
+        pkg.getBytes("content.xml");
+        Assert.fail("content.xml inflates past the ratio limit and must be refused");
+      } catch (UncheckedIOException expected) {
+        Assert.assertTrue(expected.getCause() instanceof InflateLimitException);
+        Assert.assertTrue(expected.getMessage().contains("'content.xml'"));
+      }
       Assert.assertNotNull("the small manifest still loads", pkg.getBytes("META-INF/manifest.xml"));
+    } finally {
+      pkg.close();
+    }
+  }
+
+  /** Saving a package with a refused entry fails, instead of writing that entry back empty. */
+  @Test
+  public void testSaveFailsOnRefusedEntry() throws Exception {
+    OdfPackage pkg = OdfPackage.loadPackage(new ByteArrayInputStream(createBomb()));
+    try {
+      pkg.save(new ByteArrayOutputStream());
+      Assert.fail("save must not write content.xml back empty");
+    } catch (InflateLimitException expected) {
+      Assert.assertTrue(expected.getMessage().contains("'content.xml'"));
+    } finally {
+      pkg.close();
+    }
+  }
+
+  /**
+   * A large single-colour image deflates about as far as a bomb (near 1030:1), so the ratio is not
+   * checked for uncompressed media: such an image loads and saves in full.
+   */
+  @Test
+  public void testSingleColourImageLoads() throws Exception {
+    byte[] white = new byte[MB];
+    Arrays.fill(white, (byte) 0xFF);
+    int repeat = (int) (ZipHelper.DEFAULT_INFLATE_GRACE_SIZE / MB) + 4;
+    String name = "Pictures/blank.bmp";
+    byte[] digits = "0123456789".getBytes(StandardCharsets.US_ASCII);
+    byte[] zip = createPackage(digits, 1, name, "image/bmp", white, repeat);
+    Assert.assertTrue("test package should be small: " + zip.length, zip.length < MB);
+
+    OdfPackage pkg = OdfPackage.loadPackage(new ByteArrayInputStream(zip));
+    try {
+      byte[] image = pkg.getBytes(name);
+      Assert.assertNotNull(image);
+      Assert.assertEquals((long) repeat * MB, image.length);
+      ByteArrayOutputStream saved = new ByteArrayOutputStream();
+      pkg.save(saved);
+      Assert.assertTrue("the image should be saved deflated", saved.size() < MB);
+      OdfPackage reloaded = OdfPackage.loadPackage(new ByteArrayInputStream(saved.toByteArray()));
+      try {
+        Assert.assertEquals((long) repeat * MB, reloaded.getBytes(name).length);
+      } finally {
+        reloaded.close();
+      }
+    } finally {
+      pkg.close();
+    }
+  }
+
+  /** The ratio is checked for every entry but uncompressed media the manifest doesn't call XML. */
+  @Test
+  public void testRatioCheckedEntries() {
+    Assert.assertTrue(ZipHelper.isRatioChecked("content.xml", "text/xml"));
+    Assert.assertTrue(ZipHelper.isRatioChecked("Object 1/styles.XML", null));
+    Assert.assertTrue(ZipHelper.isRatioChecked("mimetype", null));
+    Assert.assertTrue(ZipHelper.isRatioChecked("meta.bin", null));
+    Assert.assertTrue(ZipHelper.isRatioChecked("Pictures/image.svg", "image/svg+xml"));
+    Assert.assertTrue(ZipHelper.isRatioChecked("Pictures/data.bmp", "application/rdf+xml"));
+    Assert.assertFalse(ZipHelper.isRatioChecked("Pictures/blank.bmp", "image/bmp"));
+    Assert.assertFalse(ZipHelper.isRatioChecked("Pictures/scan.TIFF", null));
+    Assert.assertFalse(ZipHelper.isRatioChecked("Media/sound.wav", "audio/wav"));
+  }
+
+  /** getContentDom and save report a refused content.xml as an IOException, every time. */
+  @Test
+  public void testContentDomFailsOnRefusedEntry() throws Exception {
+    OdfDocument doc = OdfDocument.loadDocument(new ByteArrayInputStream(createBomb()));
+    try {
+      for (int attempt = 0; attempt < 2; attempt++) {
+        try {
+          doc.getContentDom();
+          Assert.fail("content.xml inflates past the ratio limit and must be refused");
+        } catch (InflateLimitException expected) {
+          Assert.assertTrue(expected.getMessage().contains("'content.xml'"));
+        }
+      }
+      try {
+        doc.save(new ByteArrayOutputStream());
+        Assert.fail("save must not write content.xml back empty");
+      } catch (InflateLimitException expected) {
+        Assert.assertTrue(expected.getMessage().contains("'content.xml'"));
+      }
+    } finally {
+      doc.close();
+    }
+  }
+
+  /**
+   * getManifestRDFMetadata falls back to a directory entry's media type, and so does the check: an
+   * image-named entry whose directory twin is declared RDF/XML is ratio-checked.
+   */
+  @Test
+  public void testEntryDeclaredAsXmlThroughDirectoryEntryIsRefused() throws Exception {
+    byte[] spaces = new byte[MB];
+    Arrays.fill(spaces, (byte) ' ');
+    byte[] digits = "0123456789".getBytes(StandardCharsets.US_ASCII);
+    String name = "Pictures/data.bmp";
+    String entries =
+        "<manifest:file-entry manifest:full-path=\""
+            + name
+            + "\"/><manifest:file-entry manifest:full-path=\""
+            + name
+            + "/\" manifest:media-type=\"application/rdf+xml\"/>";
+    byte[] zip = createPackageWithManifestEntries(digits, 1, name, entries, spaces, 24);
+    OdfDocument doc = OdfDocument.loadDocument(new ByteArrayInputStream(zip));
+    try {
+      doc.getManifestRDFMetadata();
+      Assert.fail(name + " is parsed as RDF/XML and must be ratio-checked");
+    } catch (InflateLimitException expected) {
+      Assert.assertTrue(expected.getMessage().contains("'" + name + "'"));
+    } finally {
+      doc.close();
+    }
+  }
+
+  /** The total size limit, off by default, refuses an image the ratio check lets through. */
+  @Test
+  public void testMaxEntrySizeRefusesImage() throws Exception {
+    byte[] white = new byte[MB];
+    Arrays.fill(white, (byte) 0xFF);
+    byte[] digits = "0123456789".getBytes(StandardCharsets.US_ASCII);
+    String name = "Pictures/blank.bmp";
+    byte[] zip = createPackage(digits, 1, name, "image/bmp", white, 20);
+    String old = System.getProperty(ZipHelper.PROPERTY_MAX_ENTRY_SIZE);
+    System.setProperty(ZipHelper.PROPERTY_MAX_ENTRY_SIZE, String.valueOf(8 * MB));
+    try {
+      OdfPackage pkg = OdfPackage.loadPackage(new ByteArrayInputStream(zip));
+      try {
+        pkg.getBytes(name);
+        Assert.fail(name + " inflates past " + ZipHelper.PROPERTY_MAX_ENTRY_SIZE);
+      } catch (UncheckedIOException expected) {
+        Assert.assertTrue(expected.getCause() instanceof InflateLimitException);
+      } finally {
+        pkg.close();
+      }
+    } finally {
+      if (old == null) {
+        System.clearProperty(ZipHelper.PROPERTY_MAX_ENTRY_SIZE);
+      } else {
+        System.setProperty(ZipHelper.PROPERTY_MAX_ENTRY_SIZE, old);
+      }
+    }
+  }
+
+  /** An entry the manifest calls XML is ratio-checked whatever its name. */
+  @Test
+  public void testEntryDeclaredAsXmlIsRefused() throws Exception {
+    byte[] spaces = new byte[MB];
+    Arrays.fill(spaces, (byte) ' ');
+    byte[] digits = "0123456789".getBytes(StandardCharsets.US_ASCII);
+    String name = "Pictures/data.bmp";
+    byte[] zip = createPackage(digits, 1, name, "application/rdf+xml", spaces, 24);
+    OdfPackage pkg = OdfPackage.loadPackage(new ByteArrayInputStream(zip));
+    try {
+      pkg.getBytes(name);
+      Assert.fail(name + " is declared as RDF/XML and must be ratio-checked");
+    } catch (UncheckedIOException expected) {
+      Assert.assertTrue(expected.getMessage().contains("'" + name + "'"));
     } finally {
       pkg.close();
     }
@@ -198,14 +411,14 @@ public class ZipBombTest {
         in.read();
       }
       Assert.fail("expected the total size limit to trip on single-byte reads");
-    } catch (IOException expected) {
+    } catch (InflateLimitException expected) {
       Assert.assertTrue(expected.getMessage().contains("'i'"));
     }
     InputStream skipping = new ZipHelper.InflateLimitInputStream(stream(data), "j", -1, 0, 10, 0);
     try {
       skipping.skip(11);
       Assert.fail("expected the total size limit to trip on skip");
-    } catch (IOException expected) {
+    } catch (InflateLimitException expected) {
       // expected
     }
   }
@@ -251,11 +464,11 @@ public class ZipBombTest {
     Assert.assertEquals(1000, in.readAllBytes().length);
   }
 
-  private static void assertRefused(InputStream in) {
+  private static void assertRefused(InputStream in) throws IOException {
     try {
       in.readAllBytes();
       Assert.fail("expected the inflate limit to refuse the entry");
-    } catch (IOException expected) {
+    } catch (InflateLimitException expected) {
       // expected
     }
   }

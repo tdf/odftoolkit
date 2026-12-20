@@ -26,6 +26,7 @@ package org.odftoolkit.odfdom.doc;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.time.Instant;
 import java.nio.file.Path;
@@ -66,6 +67,7 @@ import org.odftoolkit.odfdom.incubator.doc.office.OdfOfficeStyles;
 import org.odftoolkit.odfdom.incubator.doc.style.OdfDefaultStyle;
 import org.odftoolkit.odfdom.incubator.meta.OdfOfficeMeta;
 import org.odftoolkit.odfdom.incubator.search.SelectionManager;
+import org.odftoolkit.odfdom.pkg.InflateLimitException;
 import org.odftoolkit.odfdom.pkg.MediaType;
 import org.odftoolkit.odfdom.pkg.OdfElement;
 import org.odftoolkit.odfdom.pkg.OdfName;
@@ -645,6 +647,8 @@ public abstract class OdfDocument extends OdfSchemaDocument {
       try {
         OdfMetaDom metaDom = getMetaDom();
         mOfficeMeta = new OdfOfficeMeta(metaDom);
+      } catch (InflateLimitException ex) {
+        throw new UncheckedIOException(ex);
       } catch (Exception ex) {
         LOG.log(Level.SEVERE, null, ex);
       }
@@ -672,16 +676,21 @@ public abstract class OdfDocument extends OdfSchemaDocument {
    * @throws java.lang.Exception if the document could not be saved
    */
   public void save(OutputStream out) throws Exception {
-    updateMetaData();
-    if (!isRootDocument()) {
-      OdfDocument newDoc = loadDocumentFromTemplate(getOdfMediaType());
-      newDoc.insertDocument(this, ROOT_DOCUMENT_PATH);
-      newDoc.updateMetaData();
-      newDoc.mPackage.save(out);
-      // ToDo: (Issue 219 - PackageRefactoring) - Return the document, when not closing!
-      // Should we close the sources now? User will never receive the open package!
-    } else {
-      mPackage.save(out);
+    try {
+      updateMetaData();
+      if (!isRootDocument()) {
+        OdfDocument newDoc = loadDocumentFromTemplate(getOdfMediaType());
+        newDoc.insertDocument(this, ROOT_DOCUMENT_PATH);
+        newDoc.updateMetaData();
+        newDoc.mPackage.save(out);
+        // ToDo: (Issue 219 - PackageRefactoring) - Return the document, when not closing!
+        // Should we close the sources now? User will never receive the open package!
+      } else {
+        mPackage.save(out);
+      }
+    } catch (UncheckedIOException e) {
+      // an entry refused by the inflate limits (see InflateLimitException)
+      throw e.getCause();
     }
   }
 
@@ -706,16 +715,21 @@ public abstract class OdfDocument extends OdfSchemaDocument {
    */
   @Override
   public void save(File file) throws Exception {
-    updateMetaData();
-    if (!isRootDocument()) {
-      OdfDocument newDoc = loadDocumentFromTemplate(getOdfMediaType());
-      newDoc.insertDocument(this, ROOT_DOCUMENT_PATH);
-      newDoc.updateMetaData();
-      newDoc.mPackage.save(file);
-      // ToDo: (Issue 219 - PackageRefactoring) - Return the document, when not closing!
-      // Should we close the sources now? User will never receive the open package!
-    } else {
-      this.mPackage.save(file);
+    try {
+      updateMetaData();
+      if (!isRootDocument()) {
+        OdfDocument newDoc = loadDocumentFromTemplate(getOdfMediaType());
+        newDoc.insertDocument(this, ROOT_DOCUMENT_PATH);
+        newDoc.updateMetaData();
+        newDoc.mPackage.save(file);
+        // ToDo: (Issue 219 - PackageRefactoring) - Return the document, when not closing!
+        // Should we close the sources now? User will never receive the open package!
+      } else {
+        this.mPackage.save(file);
+      }
+    } catch (UncheckedIOException e) {
+      // an entry refused by the inflate limits (see InflateLimitException)
+      throw e.getCause();
     }
   }
 

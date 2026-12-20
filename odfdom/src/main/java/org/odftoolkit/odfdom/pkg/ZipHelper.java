@@ -27,7 +27,9 @@ import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Enumeration;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.compress.utils.InputStreamStatistics;
@@ -41,8 +43,12 @@ class ZipHelper {
   /**
    * Past {@link #DEFAULT_INFLATE_GRACE_SIZE} bytes, an entry may inflate to at most this many times
    * the compressed bytes read for it. LibreOffice writes content.xml at up to about 250:1 for very
-   * repetitive sheets, while deflate itself tops out near 1032:1. Override with the system property
-   * {@value #PROPERTY_MAX_INFLATE_RATIO}; 0 or less turns the check off.
+   * repetitive sheets, while deflate itself tops out near 1032:1. Uncompressed media that ODFDOM
+   * deflates itself (BMP, TIFF, WAV) is not checked, see {@link #isRatioChecked}: a single-colour
+   * BMP deflates to about 1030:1, as far as any bomb can, so no ratio tells the two apart. Such
+   * entries are only limited by {@value #PROPERTY_MAX_ENTRY_SIZE}, which is off by default.
+   * Override with the system property {@value #PROPERTY_MAX_INFLATE_RATIO}; 0 or less turns the
+   * check off.
    */
   static final long DEFAULT_MAX_INFLATE_RATIO = 500L;
 
@@ -177,16 +183,49 @@ class ZipHelper {
       if (in == null) {
         return null;
       }
+      String name = entry.getName();
       return new InflateLimitInputStream(
           in,
-          entry.getName(),
+          name,
           entry.getCompressedSize(),
-          Long.getLong(PROPERTY_MAX_INFLATE_RATIO, DEFAULT_MAX_INFLATE_RATIO),
+          isRatioChecked(name, manifestMediaType(name))
+              ? Long.getLong(PROPERTY_MAX_INFLATE_RATIO, DEFAULT_MAX_INFLATE_RATIO)
+              : 0L,
           Long.getLong(PROPERTY_MAX_ENTRY_SIZE, DEFAULT_MAX_ENTRY_SIZE),
           Long.getLong(PROPERTY_INFLATE_GRACE_SIZE, DEFAULT_INFLATE_GRACE_SIZE));
     } else {
       return null;
     }
+  }
+
+  /**
+   * The media type the package manifest gives an entry, looked up as getManifestRDFMetadata does
+   * (falling back to a directory entry of the same name), or null if it has none (yet).
+   */
+  private String manifestMediaType(String name) {
+    if (mPackage == null || mPackage.getManifestEntries() == null) {
+      return null;
+    }
+    return mPackage.getMediaTypeString(name);
+  }
+
+  /** Extensions of uncompressed media that ODFDOM deflates itself when it saves a package. */
+  private static final Set<String> RAW_MEDIA_EXTENSIONS =
+      Set.of("bmp", "dib", "tif", "tiff", "wav");
+
+  /**
+   * Whether the inflate ratio is checked for an entry: true unless the name has the extension of
+   * uncompressed media (BMP, TIFF, WAV) and the manifest does not call the entry XML. The media
+   * type matters because getManifestRDFMetadata parses any entry declared application/rdf+xml,
+   * whatever its name.
+   */
+  static boolean isRatioChecked(String name, String mediaType) {
+    if (mediaType != null && mediaType.toLowerCase(Locale.ROOT).contains("xml")) {
+      return true;
+    }
+    int dot = name.lastIndexOf('.');
+    return dot < 0
+        || !RAW_MEDIA_EXTENSIONS.contains(name.substring(dot + 1).toLowerCase(Locale.ROOT));
   }
 
   void close() throws IOException {
@@ -198,11 +237,11 @@ class ZipHelper {
   }
 
   /**
-   * Guards against "zip bombs": fails with an IOException once an entry inflates past maxRatio
-   * times its compressed size (after graceSize bytes), or past maxSize bytes in total. A limit of 0
-   * or less turns that check off. The compressed size is the number of bytes actually read from the
-   * archive when the wrapped stream reports it (commons-compress streams do), so a forged
-   * compressed size in the entry's header does not widen the limit.
+   * Guards against "zip bombs": fails with an {@link InflateLimitException} once an entry inflates
+   * past maxRatio times its compressed size (after graceSize bytes), or past maxSize bytes in
+   * total. A limit of 0 or less turns that check off. The compressed size is the number of bytes
+   * actually read from the archive when the wrapped stream reports it (commons-compress streams
+   * do), so a forged compressed size in the entry's header does not widen the limit.
    */
   static final class InflateLimitInputStream extends FilterInputStream {
     private final String mName;
@@ -240,7 +279,7 @@ class ZipHelper {
       }
       mRead += n;
       if (mMaxSize > 0 && mRead > mMaxSize) {
-        throw new IOException(
+        throw new InflateLimitException(
             "ZIP entry '"
                 + mName
                 + "' inflates to more than "
@@ -252,7 +291,7 @@ class ZipHelper {
         long compressed = compressedSize();
         // same as mRead > mMaxRatio * compressed, without overflow
         if (compressed >= 0 && (mRead - 1) / mMaxRatio >= compressed) {
-          throw new IOException(
+          throw new InflateLimitException(
               "ZIP entry '"
                   + mName
                   + "' inflates to more than "
