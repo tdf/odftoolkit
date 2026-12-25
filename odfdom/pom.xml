@@ -160,6 +160,7 @@
                                 <Import-Package>
                                     !org.odftoolkit.odfdom,
                                     !org.odftoolkit.odfdom.*,
+                                    org.json;version="${@}",
                                     *
                                 </Import-Package>
                             </instructions>
