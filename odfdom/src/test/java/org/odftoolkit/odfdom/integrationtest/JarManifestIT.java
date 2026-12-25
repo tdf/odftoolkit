@@ -29,6 +29,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.util.jar.JarFile;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.junit.Assert;
@@ -50,6 +51,29 @@ public class JarManifestIT {
   @Test
   public void testOdfdomWithDependenciesJar() {
     testJar(JAR_NAME_SUFFIX_2);
+  }
+
+  /** org.json uses date based versions, so the import must not be limited to the next "major". */
+  @Test
+  public void testOrgJsonImportHasNoUpperBound() throws IOException {
+    String odfdomVersion = System.getProperty("odfdom.version");
+    String jarPath =
+        "target" + File.separatorChar + JAR_NAME_PREFIX + odfdomVersion + JAR_NAME_SUFFIX_2;
+    try (JarFile jar = new JarFile(jarPath)) {
+      String importPackage = jar.getManifest().getMainAttributes().getValue("Import-Package");
+      String orgJsonImport = null;
+      for (String clause : importPackage.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)")) {
+        if (clause.startsWith("org.json;") || clause.equals("org.json")) {
+          orgJsonImport = clause;
+        }
+      }
+      Assert.assertNotNull("org.json is not imported", orgJsonImport);
+      Assert.assertTrue(
+          "org.json import has no version: " + orgJsonImport, orgJsonImport.contains("version="));
+      Assert.assertFalse(
+          "org.json import has an upper bound: " + orgJsonImport,
+          orgJsonImport.contains("[") || orgJsonImport.contains(")"));
+    }
   }
 
   private void testJar(String commandSuffix) {
