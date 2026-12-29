@@ -47,7 +47,7 @@ class ForeignContentFilter extends XMLFilterImpl {
   private static final String TRUE = "true";
 
   // Set of ODF namespace URIs
-  private static HashSet<String> m_aODFNamespaceSet = null;
+  private HashSet<String> m_aODFNamespaceSet = null;
 
   // This list contains a boolean for all ancestor foreign elements.
   // That boolean values specifies whether the element content is processed or not.
