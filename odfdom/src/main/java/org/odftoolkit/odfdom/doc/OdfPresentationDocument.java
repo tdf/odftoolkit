@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -43,9 +44,11 @@ import org.odftoolkit.odfdom.dom.OdfDocumentNamespace;
 import org.odftoolkit.odfdom.dom.OdfStylesDom;
 import org.odftoolkit.odfdom.dom.attribute.presentation.PresentationClassAttribute;
 import org.odftoolkit.odfdom.dom.element.OdfStyleBase;
+import org.odftoolkit.odfdom.dom.element.OdfStylePropertiesBase;
 import org.odftoolkit.odfdom.dom.element.draw.DrawFrameElement;
 import org.odftoolkit.odfdom.dom.element.draw.DrawPageElement;
 import org.odftoolkit.odfdom.dom.element.draw.DrawPageThumbnailElement;
+import org.odftoolkit.odfdom.dom.element.office.OfficeAutomaticStylesElement;
 import org.odftoolkit.odfdom.dom.element.office.OfficePresentationElement;
 import org.odftoolkit.odfdom.dom.element.presentation.PresentationNotesElement;
 import org.odftoolkit.odfdom.dom.element.style.StyleGraphicPropertiesElement;
@@ -829,11 +832,11 @@ public class OdfPresentationDocument extends OdfDocument {
       // 1.1. style:name of content.xml
       String styleQName = "style:name";
       NodeList srcStyleDefNodeList =
-          (NodeList) xpath.evaluate("//*[@" + styleQName + "]", contentDom, XPathConstants.NODESET);
-      HashMap<OdfElement, List<OdfElement>> srcContentStyleCloneEleList =
-        new HashMap<>();
-      HashMap<OdfElement, OdfElement> appendContentStyleList =
-        new HashMap<>();
+        (NodeList) xpath.evaluate("//*[@" + styleQName + "]", doc.getContentDom(), XPathConstants.NODESET);
+      Map<OdfElement, List<OdfElement>> srcContentStyleCloneEleList =
+        new IdentityHashMap<>();
+      Map<OdfElement, OdfElement> appendContentStyleList =
+        new IdentityHashMap<>();
       getCopyStyleList(
           null,
           sourceCloneEle,
@@ -847,9 +850,9 @@ public class OdfPresentationDocument extends OdfDocument {
           (NodeList)
               xpath.evaluate(
                   "//*[@" + styleQName + "]", doc.getStylesDom(), XPathConstants.NODESET);
-      HashMap<OdfElement, List<OdfElement>> srcStylesStyleCloneEleList =
-        new HashMap<>();
-      HashMap<OdfElement, OdfElement> appendStylesStyleList = new HashMap<>();
+      Map<OdfElement, List<OdfElement>> srcStylesStyleCloneEleList =
+        new IdentityHashMap<>();
+      Map<OdfElement, OdfElement> appendStylesStyleList = new IdentityHashMap<>();
       getCopyStyleList(
           null,
           sourceCloneEle,
@@ -876,9 +879,9 @@ public class OdfPresentationDocument extends OdfDocument {
           (NodeList)
               xpath.evaluate(
                   "//*[@" + styleQName + "]", doc.getStylesDom(), XPathConstants.NODESET);
-      HashMap<OdfElement, List<OdfElement>> srcDrawStyleCloneEleList =
-        new HashMap<>();
-      HashMap<OdfElement, OdfElement> appendDrawStyleList = new HashMap<>();
+      Map<OdfElement, List<OdfElement>> srcDrawStyleCloneEleList =
+        new IdentityHashMap<>();
+      Map<OdfElement, OdfElement> appendDrawStyleList = new IdentityHashMap<>();
       Iterator<OdfElement> iter = appendContentStyleList.keySet().iterator();
       while (iter.hasNext()) {
         OdfElement styleElement = iter.next();
@@ -923,9 +926,9 @@ public class OdfPresentationDocument extends OdfDocument {
   // document.
   private void insertCollectedStyle(
       String styleQName,
-      HashMap<OdfElement, List<OdfElement>> srcStyleCloneEleList,
+      Map<OdfElement, List<OdfElement>> srcStyleCloneEleList,
       OdfFileDom dom,
-      HashMap<OdfElement, OdfElement> appendStyleList) {
+      Map<OdfElement, OdfElement> appendStyleList) {
     try {
       String stylePrefix = OdfNamespace.getPrefixPart(styleQName);
       String styleLocalName = OdfNamespace.getLocalPart(styleQName);
@@ -996,13 +999,14 @@ public class OdfPresentationDocument extends OdfDocument {
         OdfElement styleElement = iter.next();
         OdfElement cloneStyleElement = appendStyleList.get(styleElement);
         String newStyleName = cloneStyleElement.getAttributeNS(styleURI, styleLocalName);
-        Boolean isAppended = styleAppendMap.get(newStyleName);
+        String appendKey = dom.getPackagePath() + "#" + newStyleName;
+        Boolean isAppended = styleAppendMap.get(appendKey);
         // if styleAppendMap contain the newStyleName,
         // means that cloneStyleElement has already been appended
         if ((isAppended != null) && isAppended == true) {
           continue;
         } else {
-          styleAppendMap.put(newStyleName, true);
+          styleAppendMap.put(appendKey, true);
         }
         OdfElement cloneForeignStyleElement =
             (OdfElement) cloneForeignElement(cloneStyleElement, dom, true);
@@ -1027,13 +1031,13 @@ public class OdfPresentationDocument extends OdfDocument {
   // loop means if recursive call this function
   // if loop == true, get the style definition element reference other style definition element
   private void getCopyStyleList(
-      OdfElement ele,
-      OdfElement cloneEle,
-      String styleQName,
-      NodeList srcStyleNodeList,
-      HashMap<OdfElement, List<OdfElement>> copyStyleEleList,
-      HashMap<OdfElement, OdfElement> appendStyleList,
-      boolean loop) {
+    OdfElement ele,
+    OdfElement cloneEle,
+    String styleQName,
+    NodeList srcStyleNodeList,
+    Map<OdfElement, List<OdfElement>> copyStyleEleList,
+    Map<OdfElement, OdfElement> appendStyleList,
+    boolean loop) {
     try {
       String styleLocalName = OdfNamespace.getLocalPart(styleQName);
       String styleURI = OdfDocumentNamespace.STYLE.getUri();
@@ -1042,6 +1046,14 @@ public class OdfPresentationDocument extends OdfDocument {
       for (int i = 0; i < srcStyleNodeList.getLength(); i++) {
         OdfElement styleElement = (OdfElement) srcStyleNodeList.item(i);
         String styleName = styleElement.getAttributeNS(styleURI, styleLocalName);
+        if (ele == null && isAutomaticStyleOfStylesXml(styleElement)) {
+          // slides can't use the automatic styles of styles.xml, only master pages can
+          continue;
+        }
+        if (styleElement.getParentNode() instanceof OdfStylePropertiesBase) {
+          // a list style inside a style is copied together with that style
+          continue;
+        }
         if (styleName != null) {
           int index = 0;
           index = cloneEleStr.indexOf("=\"" + styleName + "\"", index);
@@ -1106,8 +1118,13 @@ public class OdfPresentationDocument extends OdfDocument {
       LOG.log(Level.SEVERE, null, e);
     }
   }
-  // append the cloneStyleElement to the contentDom which position is defined by styleElePath
 
+  private static boolean isAutomaticStyleOfStylesXml(OdfElement styleElement) {
+    return styleElement.getOwnerDocument() instanceof OdfStylesDom
+      && styleElement.getParentNode() instanceof OfficeAutomaticStylesElement;
+  }
+
+  // append the cloneStyleElement to the contentDom which position is defined by styleElePath
   private void appendForeignStyleElement(
       OdfElement cloneStyleEle, OdfFileDom dom, String styleElePath) {
     StringTokenizer token = new StringTokenizer(styleElePath, "/");
