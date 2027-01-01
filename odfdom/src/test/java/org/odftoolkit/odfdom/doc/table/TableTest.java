@@ -1209,6 +1209,21 @@ public class TableTest {
     }
   }
 
+  @Test
+  public void testAppendRowSkipsIntermediateRepeatedRows() {
+    OdfTable table = OdfTable.newTable(mOdsDoc, 1, 1);
+    var repeated = table.getRowElementList().get(0);
+    repeated.setTableNumberRowsRepeatedAttribute(100);
+
+    OdfTableRow appended = table.appendRow();
+
+    Assert.assertEquals(101, table.getRowCount());
+    Assert.assertEquals(100, appended.getRowIndex());
+
+    // Appending needs only the last repetition as a template.
+    Assert.assertNull(table.mRowRepository.get(repeated).get(50));
+  }
+
   private Map<String, StyleMasterPageElement> getMasterPages(OdfDocument doc) throws Exception {
 
     OdfStylesDom stylesDoc = doc.getStylesDom();
