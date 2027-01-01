@@ -1038,16 +1038,17 @@ public class OdfTable {
    */
   public OdfTableRow appendRow() {
     int columnCount = getColumnCount();
-    List<OdfTableRow> rowList = getRowList();
+    List<TableTableRowElement> elements = getRowElementList();
 
-    if (rowList.size() == 0) // no row, create a default row
+    if (elements.isEmpty()) // no row, create a default row
     {
       TableTableRowElement newRow = createDefaultRow(columnCount);
       mTableElement.appendChild(newRow);
 
       return getRowInstance(newRow, 0);
     } else {
-      OdfTableRow refRow = rowList.get(rowList.size() - 1);
+      TableTableRowElement last = elements.get(elements.size() - 1);
+      OdfTableRow refRow = getRowInstance(last, last.getTableNumberRowsRepeatedAttribute() - 1);
       OdfTableRow newRow = insertRowBefore(refRow, null);
       return newRow;
     }
